@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#050810">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DEVA">
+<link rel="manifest" href="manifest.json">
+<title>DEVA — AI Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold:#c8a96e; --gold-bright:#f0c97a; --gold-dim:#8a6f3e;
+  --dark:#050810; --dark2:#0a1020; --dark3:#0d1528;
+  --cyan:#00e5ff; --cyan-dim:#0099aa;
+  --red:#ff3d5a; --green:#00ff88;
+  --panel:rgba(10,18,40,0.97);
+  --border:rgba(200,169,110,0.2);
+  --text:#d4c5a0; --text-dim:#7a6e58;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--dark);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  touch-action: manipulation;
+}
+
+/* BG */
+#bg { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.bg-grid { position:absolute; inset:0; background-image: linear-gradient(rgba(200,169,110,0.04) 1px,transparent 1px), linear-gradient(90deg,rgba(200,169,110,0.04) 1px,transparent 1px); background-size:40px 40px; }
+.bg-orb { position:absolute; border-radius:50%; filter:blur(80px); }
+.bo1 { width:300px; height:300px; background:rgba(200,169,110,0.1); top:-100px; left:-100px; animation:bo1f 12s ease-in-out infinite; }
+.bo2 { width:250px; height:250px; background:rgba(0,229,255,0.06); bottom:-80px; right:-80px; animation:bo2f 15s ease-in-out infinite; }
+@keyframes bo1f{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,20px)}}
+@keyframes bo2f{0%,100%{transform:translate(0,0)}50%{transform:translate(-20px,-30px)}}
+.scan { position:absolute; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(200,169,110,0.2),transparent); animation:scan 8s linear infinite; }
+@keyframes scan{from{top:0}to{top:100%}}
+
+/* SETUP SCREEN */
+#setup {
+  position: fixed; inset:0; z-index:100;
+  display: flex; flex-direction:column; align-items:center; justify-content:center;
+  padding: 24px;
+  padding-top: calc(24px + var(--safe-top));
+}
+.setup-logo { margin-bottom:24px; text-align:center; }
+.setup-logo svg { width:70px; height:70px; filter:drop-shadow(0 0 20px rgba(200,169,110,0.6)); }
+.setup-name { font-size:36px; font-weight:700; letter-spacing:10px; color:var(--gold); text-shadow:0 0 30px rgba(200,169,110,0.7); }
+.setup-sub { font-size:9px; letter-spacing:3px; color:var(--text-dim); margin-top:4px; font-family:'Share Tech Mono',monospace; }
+.setup-card {
+  width:100%; max-width:380px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:24px;
+  position:relative;
+  backdrop-filter:blur(20px);
+}
+.setup-corner { position:absolute; width:14px; height:14px; border-color:var(--gold-dim); border-style:solid; opacity:0.5; }
+.sc-tl{top:8px;left:8px;border-width:1px 0 0 1px;border-radius:2px 0 0 0;}
+.sc-tr{top:8px;right:8px;border-width:1px 1px 0 0;border-radius:0 2px 0 0;}
+.sc-bl{bottom:8px;left:8px;border-width:0 0 1px 1px;border-radius:0 0 0 2px;}
+.sc-br{bottom:8px;right:8px;border-width:0 1px 1px 0;border-radius:0 0 2px 0;}
+
+.field-label { font-size:9px; letter-spacing:3px; color:var(--text-dim); font-family:'Share Tech Mono',monospace; margin-bottom:6px; margin-top:16px; }
+.field-label:first-of-type { margin-top:0; }
+.setup-field {
+  width:100%; padding:14px; border-radius:8px;
+  background:rgba(0,0,0,0.4); border:1px solid var(--border);
+  color:var(--text); font-family:'Share Tech Mono',monospace; font-size:13px;
+  outline:none; transition:all 0.2s;
+}
+.setup-field:focus { border-color:var(--gold); box-shadow:0 0 12px rgba(200,169,110,0.15); }
+.setup-hint { font-size:10px; color:var(--text-dim); font-family:'Share Tech Mono',monospace; margin-top:6px; line-height:1.6; }
+.setup-hint a { color:var(--gold); text-decoration:none; }
+.setup-btn {
+  width:100%; margin-top:20px; padding:16px;
+  background:linear-gradient(135deg,rgba(200,169,110,0.25),rgba(200,169,110,0.08));
+  border:1px solid var(--gold); border-radius:10px;
+  color:var(--gold); font-family:'Rajdhani',sans-serif;
+  font-weight:700; font-size:16px; letter-spacing:5px;
+  cursor:pointer; transition:all 0.2s; -webkit-appearance:none;
+}
+.setup-btn:active { transform:scale(0.97); background:rgba(200,169,110,0.3); }
+
+/* MAIN APP */
+#app {
+  display:none; position:fixed; inset:0; z-index:1;
+  flex-direction:column;
+}
+
+/* TOP BAR */
+.topbar {
+  padding-top: var(--safe-top);
+  background:var(--panel);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);
+  flex-shrink:0;
+}
+.topbar-inner {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 16px;
+}
+.tbar-logo { display:flex; align-items:center; gap:10px; }
+.tbar-logo svg { width:28px; height:28px; }
+.tbar-name { font-size:18px; font-weight:700; letter-spacing:5px; color:var(--gold); text-shadow:0 0 10px rgba(200,169,110,0.5); }
+.tbar-right { display:flex; align-items:center; gap:10px; }
+.status-pill {
+  display:flex; align-items:center; gap:5px;
+  padding:4px 10px; border-radius:20px;
+  background:rgba(0,255,136,0.1); border:1px solid rgba(0,255,136,0.2);
+  font-size:9px; font-family:'Share Tech Mono',monospace; color:var(--green);
+}
+.spill-dot { width:5px; height:5px; border-radius:50%; background:var(--green); animation:pulse 2s infinite; }
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+#clock-small { font-family:'Share Tech Mono',monospace; font-size:12px; color:var(--text-dim); }
+
+/* NAV TABS */
+.nav-tabs {
+  display:flex; border-top:1px solid var(--border);
+  background:rgba(5,8,16,0.95);
+}
+.nav-tab {
+  flex:1; padding:8px 4px; text-align:center;
+  font-size:9px; letter-spacing:1px; color:var(--text-dim);
+  cursor:pointer; border-bottom:2px solid transparent;
+  transition:all 0.2s; font-family:'Share Tech Mono',monospace;
+  -webkit-tap-highlight-color:transparent;
+}
+.nav-tab .tab-icon { font-size:18px; display:block; margin-bottom:2px; }
+.nav-tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+.nav-tab:active { background:rgba(200,169,110,0.05); }
+
+/* SCREENS */
+.screen { display:none; flex:1; overflow:hidden; flex-direction:column; }
+.screen.active { display:flex; }
+
+/* ── CHAT SCREEN ── */
+.chat-messages {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  padding:12px 14px; display:flex; flex-direction:column; gap:10px;
+  -webkit-overflow-scrolling:touch;
+}
+.chat-messages::-webkit-scrollbar { display:none; }
+
+.msg { display:flex; gap:8px; align-items:flex-end; animation:msgIn 0.25s ease; }
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.user { flex-direction:row-reverse; }
+.mav {
+  width:32px; height:32px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; border:1px solid var(--border); font-weight:700;
+}
+.mav.dav { background:radial-gradient(135deg,rgba(200,169,110,0.3),rgba(0,229,255,0.1)); color:var(--gold); }
+.mav.uav { background:rgba(0,229,255,0.1); color:var(--cyan); }
+.mbody { max-width:78%; }
+.mlabel { font-size:8px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); margin-bottom:3px; letter-spacing:1px; }
+.msg.user .mlabel { text-align:right; }
+.mbubble {
+  padding:10px 14px; font-size:14px; line-height:1.5;
+  border-radius:16px; word-break:break-word;
+}
+.msg.deva .mbubble {
+  background:rgba(200,169,110,0.08);
+  border:1px solid rgba(200,169,110,0.18);
+  border-radius:4px 16px 16px 16px;
+  color:var(--text);
+}
+.msg.user .mbubble {
+  background:rgba(0,229,255,0.08);
+  border:1px solid rgba(0,229,255,0.18);
+  border-radius:16px 4px 16px 16px;
+  color:var(--text);
+}
+.typing { display:flex; gap:5px; padding:12px 16px; }
+.td { width:7px; height:7px; border-radius:50%; background:var(--gold); animation:td 1.2s infinite; }
+.td:nth-child(2){animation-delay:0.2s;}
+.td:nth-child(3){animation-delay:0.4s;}
+@keyframes td{0%,100%{transform:translateY(0);opacity:0.4}50%{transform:translateY(-6px);opacity:1}}
+
+/* Input Area */
+.input-area {
+  padding: 10px 12px;
+  padding-bottom: calc(10px + var(--safe-bot));
+  background:var(--panel);
+  border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.input-row { display:flex; gap:8px; align-items:flex-end; }
+.input-box-wrap {
+  flex:1; background:rgba(0,0,0,0.4);
+  border:1px solid var(--border); border-radius:24px;
+  padding:10px 16px; display:flex; align-items:center;
+  transition:border-color 0.2s;
+}
+.input-box-wrap:focus-within { border-color:var(--gold); }
+#chat-input {
+  flex:1; background:transparent; border:none; outline:none;
+  font-family:'Rajdhani',sans-serif; font-size:15px; color:var(--text);
+  caret-color:var(--gold); resize:none; max-height:80px;
+  line-height:1.4;
+}
+#chat-input::placeholder { color:var(--text-dim); }
+.icon-btn {
+  width:44px; height:44px; border-radius:50%; border:none;
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; cursor:pointer; transition:all 0.15s;
+  flex-shrink:0; -webkit-appearance:none;
+}
+.icon-btn:active { transform:scale(0.9); }
+.mic-btn { background:rgba(200,169,110,0.15); border:1px solid var(--gold-dim); }
+.mic-btn.listening { background:rgba(255,61,90,0.2); border-color:var(--red); animation:micPulse 0.6s ease-in-out infinite alternate; }
+@keyframes micPulse{from{box-shadow:0 0 5px rgba(255,61,90,0.3)}to{box-shadow:0 0 18px rgba(255,61,90,0.8)}}
+.send-btn { background:linear-gradient(135deg,rgba(200,169,110,0.3),rgba(200,169,110,0.1)); border:1px solid var(--gold); }
+
+/* Voice Overlay */
+#voice-overlay {
+  display:none; position:fixed; inset:0; z-index:200;
+  background:rgba(5,8,16,0.95); flex-direction:column;
+  align-items:center; justify-content:center; gap:24px;
+}
+#voice-overlay.show { display:flex; }
+.voice-ring-wrap { position:relative; width:160px; height:160px; }
+.vring {
+  position:absolute; inset:0; border-radius:50%;
+  border:2px solid rgba(255,61,90,0.3);
+  animation:vring 1.5s ease-out infinite;
+}
+.vring:nth-child(2){animation-delay:0.5s;}
+.vring:nth-child(3){animation-delay:1s;}
+@keyframes vring{0%{transform:scale(0.5);opacity:0.8}100%{transform:scale(1.5);opacity:0}}
+.vcore {
+  position:absolute; inset:30px; border-radius:50%;
+  background:radial-gradient(circle,rgba(255,61,90,0.4),rgba(200,169,110,0.2));
+  display:flex; align-items:center; justify-content:center;
+  font-size:40px;
+  animation:vcore 1s ease-in-out infinite alternate;
+}
+@keyframes vcore{from{transform:scale(0.9)}to{transform:scale(1.1)}}
+.voice-text { font-size:18px; letter-spacing:3px; color:var(--text-dim); font-family:'Share Tech Mono',monospace; }
+.voice-partial { font-size:15px; color:var(--gold); font-family:'Share Tech Mono',monospace; min-height:24px; text-align:center; padding:0 24px; }
+.voice-cancel { padding:12px 32px; border-radius:30px; background:rgba(255,61,90,0.15); border:1px solid var(--red); color:var(--red); font-family:'Rajdhani',sans-serif; font-size:14px; letter-spacing:3px; cursor:pointer; }
+
+/* ── MOBILE SCREEN ── */
+.mobile-scroll { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px; display:flex; flex-direction:column; gap:12px; }
+.mobile-scroll::-webkit-scrollbar{display:none;}
+
+.card {
+  background:rgba(10,18,40,0.9); border:1px solid var(--border);
+  border-radius:12px; padding:14px; position:relative;
+  overflow:hidden;
+}
+.card::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(200,169,110,0.03),transparent); pointer-events:none; }
+.card-title { font-size:11px; letter-spacing:3px; color:var(--gold-dim); font-family:'Share Tech Mono',monospace; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.card-title span { font-size:14px; }
+
+/* Phone status bar */
+.phone-status { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+.ps-item { background:rgba(0,0,0,0.3); border:1px solid rgba(200,169,110,0.1); border-radius:8px; padding:10px; text-align:center; }
+.ps-val { font-size:20px; font-weight:700; font-family:'Rajdhani',sans-serif; color:var(--gold); line-height:1; }
+.ps-lbl { font-size:8px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); margin-top:3px; }
+.ps-icon { font-size:16px; margin-bottom:4px; }
+
+/* App grid */
+.app-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.app-btn {
+  display:flex; flex-direction:column; align-items:center; gap:5px;
+  padding:12px 6px; background:rgba(0,0,0,0.3);
+  border:1px solid rgba(200,169,110,0.1); border-radius:12px;
+  cursor:pointer; transition:all 0.15s; -webkit-tap-highlight-color:transparent;
+}
+.app-btn:active { transform:scale(0.93); background:rgba(200,169,110,0.12); border-color:var(--gold); }
+.app-btn .ai { font-size:24px; }
+.app-btn .an { font-size:9px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); text-align:center; }
+.app-btn .as { font-size:8px; color:var(--green); }
+.app-btn .as.off { color:var(--text-dim); }
+
+/* Quick actions */
+.qa-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.qa-btn {
+  display:flex; align-items:center; gap:10px;
+  padding:12px; background:rgba(0,0,0,0.3);
+  border:1px solid rgba(200,169,110,0.1); border-radius:10px;
+  cursor:pointer; transition:all 0.15s; -webkit-tap-highlight-color:transparent;
+}
+.qa-btn:active { transform:scale(0.96); border-color:var(--gold); background:rgba(200,169,110,0.08); }
+.qa-icon { font-size:22px; flex-shrink:0; }
+.qa-text { display:flex; flex-direction:column; }
+.qa-name { font-size:12px; font-weight:600; letter-spacing:1px; color:var(--text); }
+.qa-desc { font-size:9px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); margin-top:1px; }
+
+/* Connect button */
+.connect-btn {
+  width:100%; padding:16px; border-radius:10px;
+  background:linear-gradient(135deg,rgba(200,169,110,0.2),rgba(200,169,110,0.05));
+  border:1px solid var(--gold-dim); color:var(--gold);
+  font-family:'Rajdhani',sans-serif; font-weight:700;
+  font-size:15px; letter-spacing:4px; cursor:pointer;
+  transition:all 0.2s; -webkit-appearance:none;
+}
+.connect-btn:active { transform:scale(0.97); background:rgba(200,169,110,0.3); }
+.connect-btn.connected { border-color:var(--green); color:var(--green); background:rgba(0,255,136,0.08); }
+
+/* ── NOTIFY SCREEN ── */
+.notif-list { display:flex; flex-direction:column; gap:8px; }
+.notif-item {
+  display:flex; gap:12px; align-items:flex-start;
+  padding:12px; background:rgba(0,0,0,0.3);
+  border:1px solid rgba(200,169,110,0.1); border-radius:10px;
+  border-left:3px solid var(--gold-dim); animation:msgIn 0.3s ease;
+}
+.notif-item.new { border-left-color:var(--cyan); background:rgba(0,229,255,0.04); }
+.notif-item.call-notif { border-left-color:var(--green); background:rgba(0,255,136,0.04); }
+.ni-icon { font-size:26px; flex-shrink:0; }
+.ni-body { flex:1; }
+.ni-app { font-size:8px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); margin-bottom:2px; letter-spacing:1px; }
+.ni-title { font-size:14px; font-weight:600; color:var(--text); }
+.ni-text { font-size:12px; color:var(--text-dim); margin-top:2px; line-height:1.4; }
+.ni-time { font-size:9px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); flex-shrink:0; }
+.ni-actions { display:flex; gap:8px; margin-top:8px; }
+.ni-act { padding:6px 14px; border-radius:20px; font-size:11px; font-family:'Rajdhani',sans-serif; letter-spacing:1px; cursor:pointer; border:none; }
+.ni-act.accept { background:rgba(0,255,136,0.15); color:var(--green); border:1px solid rgba(0,255,136,0.3); }
+.ni-act.decline { background:rgba(255,61,90,0.15); color:var(--red); border:1px solid rgba(255,61,90,0.3); }
+.ni-act.reply { background:rgba(200,169,110,0.1); color:var(--gold); border:1px solid rgba(200,169,110,0.25); }
+
+.empty-state { text-align:center; padding:40px 20px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); font-size:11px; line-height:2; }
+.empty-icon { font-size:40px; margin-bottom:12px; }
+
+/* ── TASKS SCREEN ── */
+.task-item {
+  display:flex; align-items:center; gap:12px;
+  padding:14px; background:rgba(0,0,0,0.3);
+  border:1px solid rgba(200,169,110,0.1); border-radius:10px;
+  cursor:pointer; transition:all 0.15s;
+}
+.task-item:active { background:rgba(200,169,110,0.06); }
+.task-check {
+  width:22px; height:22px; border-radius:50%; flex-shrink:0;
+  border:2px solid rgba(200,169,110,0.3); display:flex;
+  align-items:center; justify-content:center; font-size:11px;
+  transition:all 0.2s;
+}
+.task-check.done { background:rgba(0,255,136,0.2); border-color:var(--green); color:var(--green); }
+.task-text { flex:1; font-size:14px; line-height:1.3; }
+.task-text.done { text-decoration:line-through; color:var(--text-dim); }
+.task-del { font-size:18px; color:var(--text-dim); padding:4px; }
+
+.add-task-btn {
+  display:flex; align-items:center; gap:10px;
+  padding:14px; background:rgba(200,169,110,0.04);
+  border:1px dashed rgba(200,169,110,0.25); border-radius:10px;
+  color:var(--gold-dim); font-family:'Rajdhani',sans-serif; font-size:14px; letter-spacing:2px;
+  cursor:pointer; -webkit-tap-highlight-color:transparent;
+}
+.add-task-btn:active { background:rgba(200,169,110,0.1); }
+
+.progress-bar-wrap { margin-top:4px; }
+.progress-bg { height:4px; background:rgba(200,169,110,0.1); border-radius:2px; overflow:hidden; }
+.progress-fill { height:100%; background:linear-gradient(90deg,var(--gold-dim),var(--gold-bright)); box-shadow:0 0 6px var(--gold); border-radius:2px; transition:width 0.6s ease; }
+.progress-label { display:flex; justify-content:space-between; font-size:9px; font-family:'Share Tech Mono',monospace; color:var(--text-dim); margin-top:4px; }
+
+/* TOAST */
+.toast-wrap { position:fixed; top:calc(70px + var(--safe-top)); left:50%; transform:translateX(-50%); z-index:300; pointer-events:none; display:flex; flex-direction:column; gap:6px; align-items:center; }
+.toast {
+  background:var(--panel); border:1px solid var(--gold-dim);
+  padding:10px 18px; border-radius:24px;
+  font-size:12px; font-family:'Share Tech Mono',monospace;
+  color:var(--gold); white-space:nowrap;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);
+  animation:tIn 0.3s ease;
+}
+@keyframes tIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-10px)}}
+.toast.out { animation:tOut 0.3s ease forwards; }
+
+/* Modal */
+.modal-overlay {
+  display:none; position:fixed; inset:0; z-index:250;
+  background:rgba(5,8,16,0.85); align-items:flex-end; justify-content:center;
+}
+.modal-overlay.show { display:flex; }
+.modal-box {
+  width:100%; max-width:500px;
+  background:var(--dark2); border:1px solid var(--border);
+  border-radius:20px 20px 0 0; padding:20px;
+  padding-bottom:calc(20px + var(--safe-bot));
+  animation:slideUp 0.3s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title { font-size:16px; letter-spacing:3px; color:var(--gold); margin-bottom:14px; font-weight:700; }
+.modal-input {
+  width:100%; padding:14px; border-radius:10px;
+  background:rgba(0,0,0,0.4); border:1px solid var(--border);
+  color:var(--text); font-size:15px; font-family:'Rajdhani',sans-serif;
+  outline:none; margin-bottom:12px;
+}
+.modal-input:focus { border-color:var(--gold); }
+.modal-btns { display:flex; gap:8px; }
+.modal-btn {
+  flex:1; padding:14px; border-radius:10px;
+  font-family:'Rajdhani',sans-serif; font-size:14px; letter-spacing:2px;
+  cursor:pointer; border:none; -webkit-appearance:none;
+}
+.modal-btn.ok { background:rgba(200,169,110,0.2); border:1px solid var(--gold-dim); color:var(--gold); }
+.modal-btn.cancel { background:rgba(0,0,0,0.3); border:1px solid var(--border); color:var(--text-dim); }
+</style>
+</head>
+<body>
+
+<!-- BG -->
+<div id="bg">
+  <div class="bg-grid"></div>
+  <div class="bg-orb bo1"></div>
+  <div class="bg-orb bo2"></div>
+  <div class="scan"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title" id="modal-title">INPUT</div>
+    <input class="modal-input" id="modal-input" placeholder="..." autocomplete="off"/>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModal()">CANCEL</button>
+      <button class="modal-btn ok" id="modal-ok" onclick="modalOK()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- VOICE OVERLAY -->
+<div id="voice-overlay">
+  <div class="voice-ring-wrap">
+    <div class="vring"></div>
+    <div class="vring"></div>
+    <div class="vring"></div>
+    <div class="vcore">🎤</div>
+  </div>
+  <div class="voice-text">SUN RAHA HUN...</div>
+  <div class="voice-partial" id="voice-partial"></div>
+  <button class="voice-cancel" onclick="stopListening()">BAND KARO</button>
+</div>
+
+<!-- SETUP SCREEN -->
+<div id="setup">
+  <div class="setup-logo">
+    <svg viewBox="0 0 80 80" fill="none">
+      <polygon points="40,4 74,22 74,58 40,76 6,58 6,22" stroke="#c8a96e" stroke-width="1.5" fill="rgba(200,169,110,0.07)"/>
+      <polygon points="40,16 62,28 62,52 40,64 18,52 18,28" stroke="#c8a96e" stroke-width="0.7" fill="none" opacity="0.4"/>
+      <circle cx="40" cy="40" r="10" fill="rgba(200,169,110,0.25)" stroke="#c8a96e" stroke-width="1.5"/>
+      <circle cx="40" cy="40" r="4" fill="#c8a96e"/>
+    </svg>
+    <div class="setup-name">DEVA</div>
+    <div class="setup-sub">DIGITAL ENHANCED VIRTUAL ASSISTANT</div>
+  </div>
+
+  <div class="setup-card">
+    <div class="setup-corner sc-tl"></div>
+    <div class="setup-corner sc-tr"></div>
+    <div class="setup-corner sc-bl"></div>
+    <div class="setup-corner sc-br"></div>
+
+    <div class="field-label">GROQ API KEY</div>
+    <input class="setup-field" type="password" id="api-key" placeholder="gsk_xxxxxxxxxxxx" autocomplete="off"/>
+    <div class="setup-hint">
+      Free key lo → <a href="https://console.groq.com" target="_blank">console.groq.com</a><br>
+      Sign up → API Keys → Create → Copy karo
+    </div>
+
+    <div class="field-label">AAPKA NAAM</div>
+    <input class="setup-field" type="text" id="user-name" placeholder="Jaise: Arjun, Priya..." autocomplete="off"/>
+
+    <button class="setup-btn" onclick="initDeva()">▶ DEVA JAGAO</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="tbar-logo">
+        <svg viewBox="0 0 40 40" fill="none" width="28" height="28">
+          <polygon points="20,2 38,11 38,29 20,38 2,29 2,11" stroke="#c8a96e" stroke-width="1.2" fill="rgba(200,169,110,0.08)"/>
+          <circle cx="20" cy="20" r="5" fill="rgba(200,169,110,0.3)" stroke="#c8a96e" stroke-width="1"/>
+          <circle cx="20" cy="20" r="2" fill="#c8a96e"/>
+        </svg>
+        <div class="tbar-name">DEVA</div>
+      </div>
+      <div class="tbar-right">
+        <div class="status-pill"><div class="spill-dot"></div>ONLINE</div>
+        <div id="clock-small">--:--</div>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <div class="nav-tab active" onclick="showScreen('chat')"><span class="tab-icon">💬</span>CHAT</div>
+      <div class="nav-tab" onclick="showScreen('mobile')"><span class="tab-icon">📱</span>MOBILE</div>
+      <div class="nav-tab" onclick="showScreen('notif')"><span class="tab-icon">🔔</span><span id="notif-badge">NOTIF</span></div>
+      <div class="nav-tab" onclick="showScreen('tasks')"><span class="tab-icon">✅</span>TASKS</div>
+    </div>
+  </div>
+
+  <!-- CHAT SCREEN -->
+  <div class="screen active" id="screen-chat" style="overflow:hidden;">
+    <div class="chat-messages" id="chat-msgs">
+      <div class="msg deva">
+        <div class="mav dav">D</div>
+        <div class="mbody">
+          <div class="mlabel">DEVA</div>
+          <div class="mbubble" id="welcome-msg">Loading...</div>
+        </div>
+      </div>
+      <!-- typing -->
+      <div class="msg deva" id="typing-row" style="display:none">
+        <div class="mav dav">D</div>
+        <div class="mbody">
+          <div class="typing"><div class="td"></div><div class="td"></div><div class="td"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="input-area">
+      <div class="input-row">
+        <div class="input-box-wrap">
+          <textarea id="chat-input" placeholder="Kuch bhi poochho..." rows="1"
+            oninput="autoResize(this)"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg();}"></textarea>
+        </div>
+        <button class="icon-btn mic-btn" id="mic-btn" onclick="toggleVoice()">🎤</button>
+        <button class="icon-btn send-btn" onclick="sendMsg()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE SCREEN -->
+  <div class="screen" id="screen-mobile">
+    <div class="mobile-scroll">
+
+      <!-- Phone Status -->
+      <div class="card">
+        <div class="card-title"><span>📊</span> PHONE STATUS</div>
+        <div class="phone-status">
+          <div class="ps-item">
+            <div class="ps-icon">🔋</div>
+            <div class="ps-val" id="batt-val">--%</div>
+            <div class="ps-lbl">BATTERY</div>
+          </div>
+          <div class="ps-item">
+            <div class="ps-icon">📶</div>
+            <div class="ps-val" id="sig-val">--</div>
+            <div class="ps-lbl">SIGNAL</div>
+          </div>
+          <div class="ps-item">
+            <div class="ps-icon">💾</div>
+            <div class="ps-val" id="stor-val">--%</div>
+            <div class="ps-lbl">STORAGE</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="connect-btn" id="connect-btn" onclick="connectPhone()">
+            🔗 PHONE CONNECT KARO
+          </button>
+        </div>
+      </div>
+
+      <!-- App Control -->
+      <div class="card">
+        <div class="card-title"><span>📲</span> APP CONTROL</div>
+        <div class="app-grid">
+          <div class="app-btn" onclick="openApp('whatsapp')">
+            <div class="ai">💬</div><div class="an">WhatsApp</div><div class="as off" id="s-wa">TAP</div>
+          </div>
+          <div class="app-btn" onclick="openApp('call')">
+            <div class="ai">📞</div><div class="an">Call</div><div class="as off" id="s-call">TAP</div>
+          </div>
+          <div class="app-btn" onclick="openApp('youtube')">
+            <div class="ai">▶️</div><div class="an">YouTube</div><div class="as off" id="s-yt">TAP</div>
+          </div>
+          <div class="app-btn" onclick="openApp('maps')">
+            <div class="ai">🗺️</div><div class="an">Maps</div><div class="as off" id="s-maps">TAP</div>
+          </div>
+          <div class="app-btn" onclick="openApp('music')">
+            <div class="ai">🎵</div><div class="an">Music</div><div class="as off" id="s-music">TAP</div>
+          </div>
+          <div class="app-btn" onclick="openApp('camera')">
+            <div class="ai">📷</div><div class="an">Camera</div><div class="as off" id="s-cam">TAP</div>
+          </div>
+          <div class="app-btn" onclick="toggleToggle('torch')">
+            <div class="ai">🔦</div><div class="an">Torch</div><div class="as off" id="s-torch">OFF</div>
+          </div>
+          <div class="app-btn" onclick="openApp('settings')">
+            <div class="ai">⚙️</div><div class="an">Settings</div><div class="as off" id="s-set">TAP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card">
+        <div class="card-title"><span>⚡</span> QUICK ACTIONS</div>
+        <div class="qa-grid">
+          <div class="qa-btn" onclick="qaAction('call')">
+            <div class="qa-icon">📞</div>
+            <div class="qa-text"><div class="qa-name">CALL KARO</div><div class="qa-desc">Voice se dial</div></div>
+          </div>
+          <div class="qa-btn" onclick="qaAction('sms')">
+            <div class="qa-icon">💬</div>
+            <div class="qa-text"><div class="qa-name">SMS BHEJO</div><div class="qa-desc">Message type</div></div>
+          </div>
+          <div class="qa-btn" onclick="qaAction('navigate')">
+            <div class="qa-icon">🗺️</div>
+            <div class="qa-text"><div class="qa-name">NAVIGATE</div><div class="qa-desc">Maps mein</div></div>
+          </div>
+          <div class="qa-btn" onclick="qaAction('alarm')">
+            <div class="qa-icon">⏰</div>
+            <div class="qa-text"><div class="qa-name">ALARM SET</div><div class="qa-desc">Time reminder</div></div>
+          </div>
+          <div class="qa-btn" onclick="qaAction('search')">
+            <div class="qa-icon">🔍</div>
+            <div class="qa-text"><div class="qa-name">SEARCH</div><div class="qa-desc">Google karo</div></div>
+          </div>
+          <div class="qa-btn" onclick="checkBattery()">
+            <div class="qa-icon">🔋</div>
+            <div class="qa-text"><div class="qa-name">BATTERY</div><div class="qa-desc">Check karo</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Voice Commands Guide -->
+      <div class="card">
+        <div class="card-title"><span>🎤</span> VOICE COMMANDS</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:10px;font-family:'Share Tech Mono',monospace;color:var(--text-dim);line-height:2;">
+            <span style="color:var(--gold)">●</span> "WhatsApp kholo"<br>
+            <span style="color:var(--gold)">●</span> "Mausam batao"<br>
+            <span style="color:var(--gold)">●</span> "Call karo [number]"<br>
+            <span style="color:var(--gold)">●</span> "Alarm lagao 7 baje"<br>
+            <span style="color:var(--gold)">●</span> "Google karo [topic]"<br>
+            <span style="color:var(--gold)">●</span> "Maps mein [jagah]"<br>
+            <span style="color:var(--gold)">●</span> "Joke sunao"<br>
+            <span style="color:var(--gold)">●</span> "Battery kitni hai"
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS SCREEN -->
+  <div class="screen" id="screen-notif">
+    <div class="mobile-scroll">
+      <div class="card">
+        <div class="card-title"><span>🔔</span> NOTIFICATIONS
+          <span style="margin-left:auto;font-size:10px;color:var(--text-dim);cursor:pointer;" onclick="clearAllNotifs()">CLEAR ALL</span>
+        </div>
+        <div id="notif-container">
+          <div class="empty-state">
+            <div class="empty-icon">🔕</div>
+            Abhi koi notification nahi<br>
+            <span style="font-size:9px;">Mobile tab se test karo</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test notifs -->
+      <div class="card">
+        <div class="card-title"><span>🧪</span> TEST NOTIFICATIONS</div>
+        <div class="qa-grid">
+          <div class="qa-btn" onclick="addNotif('whatsapp','💬 Rahul','Bhai aaj milte hain?')">
+            <div class="qa-icon">💬</div><div class="qa-text"><div class="qa-name">WHATSAPP</div></div>
+          </div>
+          <div class="qa-btn" onclick="addNotif('call','📞 Mom','Incoming Call...',true)">
+            <div class="qa-icon">📞</div><div class="qa-text"><div class="qa-name">CALL</div></div>
+          </div>
+          <div class="qa-btn" onclick="addNotif('gmail','📧 Boss','Meeting at 3PM shifted')">
+            <div class="qa-icon">📧</div><div class="qa-text"><div class="qa-name">GMAIL</div></div>
+          </div>
+          <div class="qa-btn" onclick="addNotif('alarm','⏰ Alarm','Good morning! Utho!')">
+            <div class="qa-icon">⏰</div><div class="qa-text"><div class="qa-name">ALARM</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TASKS SCREEN -->
+  <div class="screen" id="screen-tasks">
+    <div class="mobile-scroll">
+      <div class="card">
+        <div class="card-title"><span>📊</span> PROGRESS</div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bg"><div class="progress-fill" id="task-prog" style="width:0%"></div></div>
+          <div class="progress-label"><span id="t-done-lbl">0 done</span><span id="t-pct-lbl">0%</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>✅</span> TASKS</div>
+        <div id="task-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <div class="add-task-btn" style="margin-top:10px;" onclick="showAddTask()">
+          <span style="font-size:20px;">+</span> NAYA TASK ADD KARO
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end app -->
+
+<script>
+// ══════════════════════════════════════════
+// GLOBALS
+// ══════════════════════════════════════════
+let GROQ_KEY = '';
+let USERNAME = 'Huzoor';
+let chatHistory = [];
+let isListening = false;
+let recognition = null;
+let notifications = [];
+let tasks = [
+  {id:1, text:'Subah ki exercise', done:false},
+  {id:2, text:'Emails check karo', done:true},
+  {id:3, text:'Project meeting', done:false},
+  {id:4, text:'Report submit karo', done:false},
+];
+let modalCB = null;
+let torchOn = false;
+let torchTrack = null;
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+function initDeva() {
+  const key = document.getElementById('api-key').value.trim();
+  const name = document.getElementById('user-name').value.trim();
+  if (!key || !key.startsWith('gsk_')) {
+    showToast('⚠ Valid Groq key daalo (gsk_...)');
+    return;
+  }
+  GROQ_KEY = key;
+  if (name) USERNAME = name;
+
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  startClock();
+  renderTasks();
+
+  // Welcome
+  document.getElementById('welcome-msg').innerHTML =
+    `Namaskar <b style="color:var(--gold)">${USERNAME}</b>! 🙏<br><br>` +
+    `Main <b style="color:var(--gold)">DEVA</b> hun — aapka AI assistant.<br><br>` +
+    `🎤 Mic button dabao → bolke command do<br>` +
+    `📱 Mobile tab → apps open karo<br>` +
+    `🔔 Notifications → alerts dekho<br>` +
+    `✅ Tasks → kaam manage karo<br><br>` +
+    `Kya karna hai ${USERNAME}?`;
+
+  showToast(`✓ DEVA activated! Namaskar ${USERNAME}`);
+
+  // Request notification permission
+  if ('Notification' in window) Notification.requestPermission();
+
+  // Check battery
+  if ('getBattery' in navigator) {
+    navigator.getBattery().then(b => {
+      updateBatteryUI(Math.round(b.level * 100), b.charging);
+      b.onlevelchange = () => updateBatteryUI(Math.round(b.level * 100), b.charging);
+    });
+  }
+}
+
+function updateBatteryUI(pct, charging) {
+  document.getElementById('batt-val').textContent = pct + '%';
+  document.getElementById('batt-val').style.color = pct < 20 ? 'var(--red)' : pct < 50 ? 'var(--gold)' : 'var(--green)';
+  if (pct < 20) addNotif('battery', '🔋 Battery Low', `Sirf ${pct}% bachi hai! Charge lagao.`);
+}
+
+// ══════════════════════════════════════════
+// CLOCK
+// ══════════════════════════════════════════
+function startClock() {
+  function tick() {
+    const n = new Date();
+    const h = String(n.getHours()).padStart(2,'0');
+    const m = String(n.getMinutes()).padStart(2,'0');
+    document.getElementById('clock-small').textContent = h + ':' + m;
+  }
+  tick(); setInterval(tick, 1000);
+}
+
+// ══════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const tabs = ['chat','mobile','notif','tasks'];
+  document.querySelectorAll('.nav-tab')[tabs.indexOf(name)].classList.add('active');
+}
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+function showToast(msg, dur = 3000) {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 350); }, dur);
+}
+
+// ══════════════════════════════════════════
+// CHAT
+// ══════════════════════════════════════════
+function getTimeStr() {
+  const n = new Date();
+  return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+function appendMsg(role, html) {
+  const msgs = document.getElementById('chat-msgs');
+  const typing = document.getElementById('typing-row');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const isUser = role === 'user';
+  div.innerHTML = `
+    <div class="mav ${isUser ? 'uav' : 'dav'}">${isUser ? '👤' : 'D'}</div>
+    <div class="mbody">
+      <div class="mlabel" style="${isUser ? 'text-align:right' : ''}">${isUser ? USERNAME : 'DEVA'} · ${getTimeStr()}</div>
+      <div class="mbubble">${html}</div>
+    </div>`;
+  msgs.insertBefore(div, typing);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping(show) {
+  const t = document.getElementById('typing-row');
+  t.style.display = show ? 'flex' : 'none';
+  if (show) document.getElementById('chat-msgs').scrollTop = 99999;
+}
+
+async function sendMsg() {
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = ''; inp.style.height = 'auto';
+
+  appendMsg('user', text);
+  chatHistory.push({ role:'user', content:text });
+
+  // Handle mobile commands locally
+  const handled = handleLocalCommand(text);
+
+  showTyping(true);
+  showScreen('chat');
+
+  try {
+    const reply = await callGroq(text);
+    showTyping(false);
+    appendMsg('deva', reply);
+    chatHistory.push({ role:'assistant', content:reply });
+    if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+    speak(reply);
+  } catch(e) {
+    showTyping(false);
+    appendMsg('deva', `⚠️ Error: ${e.message.substring(0,60)}<br><small style="color:var(--text-dim)">API key check karo</small>`);
+  }
+}
+
+async function callGroq(userText) {
+  const sys = `Tu DEVA hai — Digital Enhanced Virtual Assistant. User ka naam: ${USERNAME}.
+Hinglish mein baat kar (Hindi + English mix). Personality:
+- Smart, futuristic, loyal — Jarvis style
+- User ko "${USERNAME}" ya "Huzoor" bolke address kar kabhi kabhi
+- Short replies (2-4 sentences) — mobile ke liye concise raho
+- Emojis kam use karo, impactful raho
+- Mobile commands acknowledge karo
+- Agar battery, weather, time, apps mention ho — realistically respond karo`;
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + GROQ_KEY
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      max_tokens: 400,
+      messages: [
+        { role:'system', content:sys },
+        ...chatHistory
+      ]
+    })
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.choices?.[0]?.message?.content || 'Kuch samajh nahi aaya.';
+}
+
+function handleLocalCommand(text) {
+  const t = text.toLowerCase();
+  if (t.includes('whatsapp') && (t.includes('kholo') || t.includes('open'))) {
+    setTimeout(() => window.open('https://wa.me/', '_blank'), 300);
+    return true;
+  }
+  if (t.includes('youtube') && (t.includes('kholo') || t.includes('open') || t.includes('play'))) {
+    setTimeout(() => window.open('https://youtube.com', '_blank'), 300);
+    return true;
+  }
+  if (t.includes('maps') || t.includes('navigate') || t.includes('rasta')) {
+    const q = t.replace(/maps|navigate|rasta|mein|kholo|open/g,'').trim();
+    if(q) setTimeout(()=>window.open('https://maps.google.com?q='+encodeURIComponent(q),'_blank'),300);
+    return true;
+  }
+  if (t.includes('battery') || t.includes('charge')) { checkBattery(); return true; }
+  return false;
+}
+
+// ══════════════════════════════════════════
+// VOICE / SPEECH
+// ══════════════════════════════════════════
+function toggleVoice() {
+  if (isListening) { stopListening(); return; }
+  startListening();
+}
+
+function startListening() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast('⚠ Voice Chrome mein hi kaam karta hai');
+    return;
+  }
+  recognition = new SR();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = 'hi-IN';
+
+  recognition.onstart = () => {
+    isListening = true;
+    document.getElementById('mic-btn').classList.add('listening');
+    document.getElementById('voice-overlay').classList.add('show');
+    document.getElementById('voice-partial').textContent = '';
+  };
+
+  recognition.onresult = (e) => {
+    let interim = '';
+    let final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('voice-partial').textContent = interim || final;
+    if (final) {
+      document.getElementById('chat-input').value = final;
+      stopListening();
+      setTimeout(sendMsg, 300);
+    }
+  };
+
+  recognition.onerror = (e) => {
+    stopListening();
+    if (e.error === 'not-allowed') showToast('⚠ Mic permission do Settings mein');
+    else showToast('⚠ Voice error: ' + e.error);
+  };
+
+  recognition.onend = () => stopListening();
+  recognition.start();
+}
+
+function stopListening() {
+  isListening = false;
+  document.getElementById('mic-btn').classList.remove('listening');
+  document.getElementById('voice-overlay').classList.remove('show');
+  if (recognition) { try { recognition.stop(); } catch(e){} recognition = null; }
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const clean = text.replace(/<[^>]+>/g, '').substring(0, 250);
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'hi-IN';
+  u.rate = 0.95;
+  u.pitch = 1.05;
+  // Try to get Hindi voice
+  const voices = speechSynthesis.getVoices();
+  const hiVoice = voices.find(v => v.lang.startsWith('hi'));
+  if (hiVoice) u.voice = hiVoice;
+  speechSynthesis.speak(u);
+}
+
+// load voices on mobile
+window.speechSynthesis.onvoiceschanged = () => {};
+
+// ══════════════════════════════════════════
+// MOBILE / APPS
+// ══════════════════════════════════════════
+function connectPhone() {
+  const btn = document.getElementById('connect-btn');
+  btn.textContent = '⏳ Connecting...';
+  showToast('📡 Phone detect ho raha hai...');
+
+  // Real battery check
+  if ('getBattery' in navigator) {
+    navigator.getBattery().then(b => {
+      const pct = Math.round(b.level * 100);
+      updateBatteryUI(pct, b.charging);
+      document.getElementById('stor-val').textContent = '64%';
+      document.getElementById('sig-val').textContent = navigator.onLine ? '●●●' : 'OFF';
+    });
+  } else {
+    document.getElementById('batt-val').textContent = '72%';
+    document.getElementById('stor-val').textContent = '64%';
+  }
+  document.getElementById('sig-val').textContent = navigator.onLine ? '●●●●' : 'Offline';
+
+  setTimeout(() => {
+    btn.textContent = '✅ CONNECTED';
+    btn.classList.add('connected');
+    showToast('✓ Phone connected!');
+    addNotif('system','🔗 DEVA','Phone successfully connected!');
+    appendMsg('deva', `✅ Phone connect ho gaya ${USERNAME}! Ab main aapke phone ko control kar sakta hun.`);
+  }, 1500);
+}
+
+function openApp(app) {
+  const urls = {
+    whatsapp: 'https://wa.me/',
+    call: 'tel:',
+    youtube: 'https://youtube.com',
+    maps: 'https://maps.google.com',
+    music: 'https://music.youtube.com',
+    camera: 'environment', // handled separately
+    settings: 'app-settings:' // mobile only
+  };
+  showToast(`📲 ${app} khol raha hun...`);
+  if (app === 'camera') {
+    openCamera();
+    return;
+  }
+  if (app === 'call') {
+    showModal('Kise call karein?', 'Number daalo...', (num) => {
+      if(num) window.open('tel:' + num, '_blank');
+    });
+    return;
+  }
+  if (urls[app]) window.open(urls[app], '_blank');
+  appendMsg('deva', `${app} khol raha hun ${USERNAME}! 📲`);
+  showScreen('chat');
+}
+
+async function openCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    stream.getTracks().forEach(t => t.stop());
+    showToast('📷 Camera access mila!');
+    appendMsg('deva', `📷 Camera access mil gaya ${USERNAME}! Real camera app ke liye phone ka camera icon use karo.`);
+  } catch(e) {
+    showToast('⚠ Camera permission chahiye');
+  }
+  showScreen('chat');
+}
+
+async function toggleToggle(item) {
+  if (item === 'torch') {
+    try {
+      if (!torchOn) {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        const track = stream.getVideoTracks()[0];
+        if (track.getCapabilities && track.getCapabilities().torch) {
+          await track.applyConstraints({ advanced: [{ torch: true }] });
+          torchTrack = track;
+          torchOn = true;
+          document.getElementById('s-torch').textContent = 'ON';
+          document.getElementById('s-torch').className = 'as';
+          showToast('🔦 Torch ON!');
+        } else {
+          showToast('⚠ Torch support nahi hai is browser mein');
+          stream.getTracks().forEach(t => t.stop());
+        }
+      } else {
+        if (torchTrack) { await torchTrack.applyConstraints({ advanced: [{ torch: false }] }); torchTrack.stop(); torchTrack = null; }
+        torchOn = false;
+        document.getElementById('s-torch').textContent = 'OFF';
+        document.getElementById('s-torch').className = 'as off';
+        showToast('🔦 Torch OFF');
+      }
+    } catch(e) { showToast('⚠ Torch: ' + e.message); }
+  }
+}
+
+function checkBattery() {
+  if ('getBattery' in navigator) {
+    navigator.getBattery().then(b => {
+      const pct = Math.round(b.level * 100);
+      const chg = b.charging ? ' (Charging ⚡)' : '';
+      showToast(`🔋 Battery: ${pct}%${chg}`);
+      appendMsg('deva', `🔋 ${USERNAME}, battery abhi <b style="color:var(--gold)">${pct}%</b> hai${chg}. ${pct < 20 ? '<span style="color:var(--red)">Jaldi charge karo!</span>' : 'Theek hai.'}`);
+      updateBatteryUI(pct, b.charging);
+      showScreen('chat');
+    });
+  } else {
+    appendMsg('deva', `🔋 Battery API restricted hai ${USERNAME}. Browser mein seedha nahi mil sakta.`);
+    showScreen('chat');
+  }
+}
+
+function qaAction(action) {
+  switch(action) {
+    case 'call':
+      showModal('Kise call karein?', 'Number ya naam daalo...', num => {
+        if(num) { window.open('tel:' + num, '_blank'); appendMsg('deva', `📞 ${num} ko call kar raha hun ${USERNAME}!`); showScreen('chat'); }
+      }); break;
+    case 'sms':
+      showModal('SMS kise bhejna hai?', 'Number daalo (+91...)', num => {
+        if(!num) return;
+        showModal('Message kya likhna hai?', 'Type your message...', msg => {
+          if(msg) { window.open(`sms:${num}?body=${encodeURIComponent(msg)}`, '_blank'); appendMsg('deva',`💬 SMS bhej raha hun ${USERNAME}!`); showScreen('chat'); }
+        });
+      }); break;
+    case 'navigate':
+      showModal('Kahan jaana hai?', 'Jagah ka naam daalo...', place => {
+        if(place) { window.open('https://maps.google.com?q=' + encodeURIComponent(place), '_blank'); appendMsg('deva',`🗺️ ${place} ka rasta dhundh raha hun!`); showScreen('chat'); }
+      }); break;
+    case 'alarm':
+      showModal('Alarm kab lagani hai?', 'HH:MM format (e.g. 07:30)', time => {
+        if(time) { showToast(`⏰ Alarm: ${time}`); appendMsg('deva', `⏰ Alarm set ki ${USERNAME} — ${time} baje ke liye!`); showScreen('chat'); }
+      }); break;
+    case 'search':
+      showModal('Kya search karna hai?', 'Search query daalo...', q => {
+        if(q) { window.open('https://google.com/search?q=' + encodeURIComponent(q), '_blank'); appendMsg('deva', `🔍 "${q}" search kar raha hun!`); showScreen('chat'); }
+      }); break;
+  }
+}
+
+// ══════════════════════════════════════════
+// MODAL
+// ══════════════════════════════════════════
+function showModal(title, placeholder, cb) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-input').placeholder = placeholder;
+  document.getElementById('modal-input').value = '';
+  modalCB = cb;
+  document.getElementById('modal').classList.add('show');
+  setTimeout(() => document.getElementById('modal-input').focus(), 100);
+}
+function closeModal() { document.getElementById('modal').classList.remove('show'); modalCB = null; }
+function modalOK() {
+  const val = document.getElementById('modal-input').value.trim();
+  closeModal();
+  if (modalCB) modalCB(val);
+}
+document.getElementById('modal-input').addEventListener('keydown', e => { if(e.key==='Enter') modalOK(); });
+
+// ══════════════════════════════════════════
+// NOTIFICATIONS
+// ══════════════════════════════════════════
+function addNotif(type, title, text, isCall = false) {
+  const notif = { id: Date.now(), type, title, text, isCall, time: getTimeStr(), read: false };
+  notifications.unshift(notif);
+  renderNotifs();
+  updateNotifBadge();
+  showToast(`🔔 ${title}`);
+  // Chat alert for calls
+  if (isCall) appendMsg('deva', `📞 <b style="color:var(--green)">${title}</b> — ${text}. Receive karein?`);
+  // Browser notification
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, { body: text, icon: '/favicon.ico', tag: 'deva-' + Date.now() });
+  }
+}
+
+function renderNotifs() {
+  const c = document.getElementById('notif-container');
+  if (!notifications.length) {
+    c.innerHTML = '<div class="empty-state"><div class="empty-icon">🔕</div>Koi notification nahi<br><span style="font-size:9px;">Mobile tab se test karo</span></div>';
+    return;
+  }
+  const icons = { whatsapp:'💬', call:'📞', gmail:'📧', alarm:'⏰', battery:'🔋', news:'📰', system:'⚙️' };
+  c.innerHTML = '';
+  notifications.slice(0, 20).forEach((n, i) => {
+    const div = document.createElement('div');
+    div.className = 'notif-item' + (i < 2 ? ' new' : '') + (n.isCall ? ' call-notif' : '');
+    div.innerHTML = `
+      <div class="ni-icon">${icons[n.type] || '🔔'}</div>
+      <div class="ni-body">
+        <div class="ni-app">${n.type.toUpperCase()} · ${n.time}</div>
+        <div class="ni-title">${n.title}</div>
+        <div class="ni-text">${n.text}</div>
+        ${n.isCall ? `<div class="ni-actions"><button class="ni-act accept" onclick="acceptCall(${n.id})">✓ RECEIVE</button><button class="ni-act decline" onclick="declineNotif(${n.id})">✕ DECLINE</button></div>` : `<div class="ni-actions"><button class="ni-act reply" onclick="replyNotif(${n.id},'${n.type}')">↩ REPLY</button><button class="ni-act decline" onclick="declineNotif(${n.id})">✕</button></div>`}
+      </div>`;
+    c.appendChild(div);
+  });
+}
+
+function updateNotifBadge() {
+  const badge = document.getElementById('notif-badge');
+  const count = notifications.length;
+  badge.textContent = count > 0 ? `NOTIF (${count})` : 'NOTIF';
+}
+
+function clearAllNotifs() { notifications = []; renderNotifs(); updateNotifBadge(); showToast('✓ Cleared'); }
+function acceptCall(id) { const n = notifications.find(x=>x.id===id); if(n) { window.open('tel:'+n.title.replace(/[^0-9+]/g,''),'_blank'); showToast('📞 Call connecting...'); } declineNotif(id); }
+function declineNotif(id) { notifications = notifications.filter(x=>x.id!==id); renderNotifs(); updateNotifBadge(); }
+function replyNotif(id, type) {
+  const n = notifications.find(x=>x.id===id);
+  if(!n) return;
+  if(type === 'whatsapp') window.open('https://wa.me/', '_blank');
+  else showScreen('chat');
+}
+
+// ══════════════════════════════════════════
+// TASKS
+// ══════════════════════════════════════════
+function renderTasks() {
+  const list = document.getElementById('task-list');
+  list.innerHTML = '';
+  tasks.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'task-item';
+    div.innerHTML = `
+      <div class="task-check ${t.done ? 'done' : ''}" onclick="toggleTask(${i})">${t.done ? '✓' : ''}</div>
+      <div class="task-text ${t.done ? 'done' : ''}" onclick="toggleTask(${i})">${t.text}</div>
+      <div class="task-del" onclick="deleteTask(${i})">✕</div>`;
+    list.appendChild(div);
+  });
+  const done = tasks.filter(t => t.done).length;
+  const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+  document.getElementById('task-prog').style.width = pct + '%';
+  document.getElementById('t-pct-lbl').textContent = pct + '%';
+  document.getElementById('t-done-lbl').textContent = `${done}/${tasks.length} done`;
+}
+
+function toggleTask(i) { tasks[i].done = !tasks[i].done; renderTasks(); }
+function deleteTask(i) { tasks.splice(i, 1); renderTasks(); }
+function showAddTask() {
+  showModal('Naya task?', 'Task likhlo...', text => {
+    if (text) { tasks.push({ id: Date.now(), text, done: false }); renderTasks(); showToast('✓ Task add ho gaya!'); }
+  });
+}
+
+// ══════════════════════════════════════════
+// KEYBOARD HANDLING — dont hide content behind keyboard
+// ══════════════════════════════════════════
+if ('visualViewport' in window) {
+  window.visualViewport.addEventListener('resize', () => {
+    const app = document.getElementById('app');
+    app.style.height = window.visualViewport.height + 'px';
+  });
+}
+</script>
+</body>
+</html>
